@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ผู้ช่วยติดตามสุขภาพ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* reset */
+:root { color-scheme: light; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+/* Layout: one calm column. Header, four stat tiles, two trend charts, daily list, goals panel. */
+:root {
+  --plane: #eaf1fb;
+  --surface: #ffffff;
+  --ink: #1d3636;
+  --ink-2: #5a6b6b;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --accent: #2f5d5d;
+  --accent-ink: #ffffff;
+  --wash: #f3f7fc;
+  --s-water: #00b894;
+  --s-sleep: #257de0;
+  --good: #0aac23;
+  --good-text: #006c10;
+  --warn: #fbb315;
+  --font: "Noto Sans Thai", "Sarabun", Tahoma, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plane: #0d1717;
+    --surface: #172121;
+    --ink: #e8f0ef;
+    --ink-2: #9bb0ae;
+    --grid: #2a3737;
+    --axis: #435252;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #7fb7b0;
+    --accent-ink: #0d1717;
+    --wash: #1d2a2a;
+    --s-water: #00a888;
+    --s-sleep: #338ced;
+    --good-text: #53c556;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --plane: #0d1717;
+  --surface: #172121;
+  --ink: #e8f0ef;
+  --ink-2: #9bb0ae;
+  --grid: #2a3737;
+  --axis: #435252;
+  --border: rgba(255, 255, 255, 0.10);
+  --accent: #7fb7b0;
+  --accent-ink: #0d1717;
+  --wash: #1d2a2a;
+  --s-water: #00a888;
+  --s-sleep: #338ced;
+  --good-text: #53c556;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+h1, h2, h3, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.top h1 { font-size: clamp(26px, 5vw, 36px); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.top .sub { color: var(--ink-2); margin-top: 4px; }
+.profile { display: flex; align-items: baseline; gap: 8px; color: var(--ink-2); }
+.profile b { color: var(--ink); font-size: 20px; font-weight: 600; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+
+/* KPI tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.t-label { color: var(--ink-2); font-size: 13px; }
+.t-val { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.t-val .num { font-size: 34px; font-weight: 600; line-height: 1.2; }
+.t-val .unit { color: var(--ink-2); font-size: 14px; }
+.t-sub { color: var(--ink-2); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); font-weight: 500; }
+.chip svg { flex: none; }
+
+/* charts */
+.section-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+.section-h h2 { font-size: 18px; font-weight: 600; }
+.section-h p { color: var(--ink-2); font-size: 13px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.chart-card { padding: 16px 16px 8px; min-width: 0; }
+.chart-card h3 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.key { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.chart-card .cap { color: var(--ink-2); font-size: 12.5px; margin: 2px 0 6px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--font); }
+.tick { fill: var(--ink-2); font-size: 11px; }
+.endlbl { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.goal-t { fill: var(--ink-2); font-size: 11px; }
+.hit { fill: transparent; outline: none; }
+.tip {
+  position: absolute; pointer-events: none; z-index: 2; white-space: nowrap;
+  transform: translate(-50%, -100%);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14); padding: 7px 10px; font-size: 12.5px; line-height: 1.5;
+}
+.tip b { font-weight: 600; }
+.tip span { color: var(--ink-2); }
+
+/* daily list */
+.list { overflow: hidden; }
+.row {
+  display: grid; align-items: center; gap: 4px 16px;
+  grid-template-columns: 1.2fr 1.6fr 0.9fr 0.9fr auto;
+  padding: 12px 18px; border-top: 1px solid var(--grid);
+}
+.row.head { border-top: 0; background: var(--wash); color: var(--ink-2); font-size: 12.5px; padding-block: 8px; }
+.row .c { min-width: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.row .lbl { display: none; color: var(--ink-2); font-size: 12px; }
+.date b { font-weight: 600; }
+.date .w { color: var(--ink-2); font-size: 13px; }
+.badge { font-size: 11px; color: var(--ink-2); border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; line-height: 1.6; }
+.num-c { font-variant-numeric: tabular-nums; }
+.rest { color: var(--ink-2); }
+.btn {
+  background: transparent; border: 1px solid var(--border); border-radius: 8px;
+  padding: 4px 12px; cursor: pointer; font-size: 13px; line-height: 1.6;
+}
+.btn:hover { background: var(--wash); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
+.row.editing { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); padding-block: 14px; background: var(--wash); }
+.row.editing label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink-2); min-width: 0; }
+.row.editing .acts { display: flex; gap: 8px; align-items: flex-end; }
+input[type="text"], input[type="number"] {
+  width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--axis);
+  border-radius: 8px; padding: 6px 10px; font-size: 14px;
+}
+.legend { color: var(--ink-2); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+.legend .chip { font-weight: 400; color: var(--ink-2); }
+
+/* goals */
+.goals { padding: 4px 18px; }
+.goals summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: 16px; }
+.goal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding-bottom: 14px; }
+.goal-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.goals .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-bottom: 16px; color: var(--ink-2); font-size: 12.5px; }
+
+@media (max-width: 680px) {
+  .row { grid-template-columns: 1fr 1fr; padding: 14px 16px; }
+  .row.head { display: none; }
+  .row .lbl { display: block; width: 100%; }
+  .row .c { flex-direction: column; align-items: flex-start; gap: 0; }
+  .row .c.date, .row .c.act { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+  .row .c.edit { grid-column: 1 / -1; }
+  .row.editing { grid-template-columns: 1fr 1fr; }
+  .row.editing label.wide, .row.editing .acts { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>ผู้ช่วยติดตามสุขภาพ</h1>
+      <p class="sub">สรุป 7 วัน · 7–13 ก.ย. · ออกกำลังกาย การนอน และการดื่มน้ำ</p>
+    </div>
+    <div class="profile"><span>น้ำหนักตัว</span><b id="weight-show">85</b><span>กก.</span></div>
+  </header>
+
+  <section aria-label="สรุปตัวชี้วัดหลัก">
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section aria-labelledby="trend-h">
+    <div class="section-h">
+      <h2 id="trend-h">แนวโน้ม 7 วัน</h2>
+      <p>แตะหรือเลื่อนเมาส์บนกราฟเพื่อดูค่าแต่ละวัน</p>
+    </div>
+    <div class="charts">
+      <div class="card chart-card">
+        <h3><span class="key" style="background:var(--s-sleep)"></span>ชั่วโมงนอน</h3>
+        <p class="cap" id="sleep-cap"></p>
+        <div class="chart" id="chart-sleep"></div>
+      </div>
+      <div class="card chart-card">
+        <h3><span class="key" style="background:var(--s-water)"></span>ปริมาณน้ำที่ดื่ม</h3>
+        <p class="cap" id="water-cap"></p>
+        <div class="chart" id="chart-water"></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="daily-h">
+    <div class="section-h">
+      <h2 id="daily-h">กิจกรรมแต่ละวัน</h2>
+      <p>ข้อมูล 7–8 ก.ย. มาจากสไลด์ วันอื่นเป็นตัวอย่าง กด “แก้ไข” เพื่อใส่ค่าจริง</p>
+    </div>
+    <div class="card list" id="list"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <details class="card goals">
+    <summary>ข้อมูลของฉันและเป้าหมาย</summary>
+    <div class="goal-grid">
+      <label for="in-weight">น้ำหนักตัว (กก.)<input id="in-weight" type="number" min="20" max="300" step="0.1"></label>
+      <label for="in-gsleep">เป้าหมายการนอน (ชม./คืน)<input id="in-gsleep" type="number" min="1" max="14" step="0.5"></label>
+      <label for="in-gwater">เป้าหมายน้ำ (ลิตร/วัน)<input id="in-gwater" type="number" min="0.5" max="6" step="0.1"></label>
+      <label for="in-gdays">ออกกำลังกาย (วัน/สัปดาห์)<input id="in-gdays" type="number" min="1" max="7" step="1"></label>
+    </div>
+    <div class="foot">
+      <span>ค่าเริ่มต้นตามตัวอย่างในสไลด์ ปรับให้เหมาะกับตัวเองหรือตามที่แพทย์แนะนำ ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น</span>
+      <button class="btn" id="reset" type="button">รีเซ็ตเป็นข้อมูลตัวอย่าง</button>
+    </div>
+  </details>
+</div>
+
+<script>
+(function () {
+  var KEY = "health-dashboard-v1";
+  var DAYS = [
+    { d: "7 ก.ย.", w: "จันทร์", s: "จ." }, { d: "8 ก.ย.", w: "อังคาร", s: "อ." },
+    { d: "9 ก.ย.", w: "พุธ", s: "พ." }, { d: "10 ก.ย.", w: "พฤหัสบดี", s: "พฤ." },
+    { d: "11 ก.ย.", w: "ศุกร์", s: "ศ." }, { d: "12 ก.ย.", w: "เสาร์", s: "ส." },
+    { d: "13 ก.ย.", w: "อาทิตย์", s: "อา." }
+  ];
+  function defaults() {
+    return {
+      weight: 85,
+      goals: { sleep: 7, water: 2.5, days: 5 },
+      rows: [
+        { act: "วิ่ง", min: 30, sleep: 7.2, water: 1.8, ex: false },
+        { act: "ปั่นจักรยาน", min: 45, sleep: 6.5, water: 1.5, ex: false },
+        { act: "พักผ่อน", min: 0, sleep: 7.5, water: 2.0, ex: true },
+        { act: "วิ่ง", min: 30, sleep: 7.0, water: 2.2, ex: true },
+        { act: "เวทเทรนนิง", min: 40, sleep: 6.8, water: 1.9, ex: true },
+        { act: "เดินเร็ว", min: 60, sleep: 8.0, water: 2.5, ex: true },
+        { act: "พักผ่อน", min: 0, sleep: 8.2, water: 2.3, ex: true }
+      ]
+    };
+  }
+  var state = load();
+  var editing = -1;
+  var resetArmed = false;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && s.rows && s.rows.length === 7 && s.goals) return s;
+      }
+    } catch (e) {}
+    return defaults();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function num(v, fb) { var n = parseFloat(v); return isFinite(n) && n >= 0 ? n : fb; }
+
+  var ICON_GOOD = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="var(--good)"/><path d="M4 7.2l2 2 4-4.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_LOW = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="var(--warn)"/><path d="M7 3.6v4.2" stroke="#0b0b0b" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="10.4" r="1" fill="#0b0b0b"/></svg>';
+  function chip(ok) { return '<span class="chip">' + (ok ? ICON_GOOD + "ถึงเป้า" : ICON_LOW + "ต่ำกว่าเป้า") + "</span>"; }
+
+  function stats() {
+    var r = state.rows, n = r.length, min = 0, days = 0, sl = 0, wa = 0;
+    r.forEach(function (x) { min += x.min; if (x.min > 0) days++; sl += x.sleep; wa += x.water; });
+    return { days: days, min: min, sleep: sl / n, water: wa / n };
+  }
+
+  function renderTiles() {
+    var s = stats(), g = state.goals;
+    var h = Math.floor(s.min / 60), m = s.min % 60;
+    var tiles = [
+      { l: "วันที่ออกกำลังกาย", v: s.days, u: "/ 7 วัน", sub: "เป้า " + g.days + " วัน/สัปดาห์ " + chip(s.days >= g.days) },
+      { l: "เวลาออกกำลังกายรวม", v: s.min, u: "นาที", sub: (h ? h + " ชม. " : "") + m + " นาที" },
+      { l: "ชั่วโมงนอนเฉลี่ย", v: f1(s.sleep), u: "ชม./คืน", sub: "เป้า " + f1(g.sleep) + " ชม. " + chip(s.sleep >= g.sleep) },
+      { l: "น้ำที่ดื่มเฉลี่ย", v: f1(s.water), u: "ลิตร/วัน", sub: "เป้า " + f1(g.water) + " ลิตร " + chip(s.water >= g.water) }
+    ];
+    $("tiles").innerHTML = tiles.map(function (t) {
+      return '<div class="card tile"><div class="t-label">' + t.l + '</div><div class="t-val"><span class="num">' + t.v +
+        '</span><span class="unit">' + t.u + '</span></div><div class="t-sub">' + t.sub + "</div></div>";
+    }).join("");
+    $("weight-show").textContent = state.weight;
+  }
+
+  /* ---------- charts ---------- */
+  function drawChart(host, cfg) {
+    var W = Math.max(host.clientWidth, 280), H = 232;
+    var m = { l: 40, r: 16, t: 22, b: 30 }, n = cfg.values.length, pad = 16;
+    var iw = W - m.l - m.r, ih = H - m.t - m.b;
+    function x(i) { return m.l + pad + i * ((iw - 2 * pad) / (n - 1)); }
+    function y(v) { return m.t + ih - (v / cfg.max) * ih; }
+    var base = y(0), svg = "";
+    cfg.ticks.forEach(function (t) {
+      svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="' + (t === 0 ? "var(--axis)" : "var(--grid)") + '" stroke-width="1"/>';
+      svg += '<text class="tick" x="' + (m.l - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + cfg.tickFmt(t) + "</text>";
+    });
+    var gy = y(cfg.goal);
+    svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + gy + '" y2="' + gy + '" stroke="var(--ink-2)" stroke-opacity="0.55" stroke-width="1"/>';
+    svg += '<text class="goal-t" x="' + (W - m.r) + '" y="' + (gy - 5) + '" text-anchor="end">เป้า ' + cfg.goalLabel + "</text>";
+    var pts = cfg.values.map(function (v, i) { return x(i) + " " + y(v); });
+    svg += '<path d="M' + pts.join(" L") + " L" + x(n - 1) + " " + base + " L" + x(0) + " " + base + ' Z" fill="' + cfg.color + '" fill-opacity="0.10"/>';
+    svg += '<path d="M' + pts.join(" L") + '" fill="none" stroke="' + cfg.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    cfg.values.forEach(function (v, i) {
+      svg += '<text class="tick" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + DAYS[i].s + "</text>";
+    });
+    svg += '<line id="xh-' + cfg.id + '" y1="' + m.t + '" y2="' + base + '" stroke="var(--ink-2)" stroke-width="1" visibility="hidden"/>';
+    cfg.values.forEach(function (v, i) {
+      svg += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="' + cfg.color + '" stroke="var(--surface)" stroke-width="2"/>';
+    });
+    svg += '<circle id="hv-' + cfg.id + '" r="6" fill="' + cfg.color + '" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>';
+    var last = n - 1;
+    svg += '<text class="endlbl" x="' + x(last) + '" y="' + (y(cfg.values[last]) - 12) + '" text-anchor="end">' + cfg.fmt(cfg.values[last]) + "</text>";
+    var colw = (iw - 2 * pad) / (n - 1);
+    cfg.values.forEach(function (v, i) {
+      svg += '<rect class="hit" tabindex="0" data-i="' + i + '" x="' + (x(i) - colw / 2) + '" y="' + m.t + '" width="' + colw + '" height="' + ih + '" aria-label="' + DAYS[i].d + " " + cfg.name + " " + cfg.fmt(v) + " " + cfg.unit + '"/>';
+    });
+    var summary = cfg.name + " 7 วัน: " + cfg.values.map(function (v, i) { return DAYS[i].d + " " + cfg.fmt(v); }).join(", ") + " " + cfg.unit;
+    host.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="' + summary + '">' + svg + '</svg><div class="tip" hidden></div>';
+
+    var tip = host.querySelector(".tip"), xh = host.querySelector("#xh-" + cfg.id), hv = host.querySelector("#hv-" + cfg.id);
+    function show(i) {
+      var v = cfg.values[i], diff = v - cfg.goal;
+      var rel = diff >= 0 ? "ถึงเป้าแล้ว" : "ต่ำกว่าเป้า " + cfg.fmt(Math.abs(diff)) + " " + cfg.unit;
+      tip.innerHTML = "<b>" + DAYS[i].w + " " + DAYS[i].d + "</b><br>" + cfg.fmt(v) + " " + cfg.unit + "<br><span>" + rel + "</span>";
+      tip.hidden = false;
+      var left = Math.min(Math.max(x(i), 70), W - 70);
+      tip.style.left = left + "px";
+      tip.style.top = (y(v) - 12) + "px";
+      xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+      hv.setAttribute("cx", x(i)); hv.setAttribute("cy", y(v)); hv.setAttribute("visibility", "visible");
+    }
+    function hide() { tip.hidden = true; xh.setAttribute("visibility", "hidden"); hv.setAttribute("visibility", "hidden"); }
+    host.querySelectorAll(".hit").forEach(function (r) {
+      var i = +r.getAttribute("data-i");
+      r.addEventListener("pointerenter", function () { show(i); });
+      r.addEventListener("pointermove", function () { show(i); });
+      r.addEventListener("pointerleave", hide);
+      r.addEventListener("focus", function () { show(i); });
+      r.addEventListener("blur", hide);
+    });
+  }
+
+  function renderCharts() {
+    var g = state.goals;
+    $("sleep-cap").textContent = "ชั่วโมงต่อคืน · เส้นเป้าหมาย " + f1(g.sleep) + " ชม.";
+    $("water-cap").textContent = "ลิตรต่อวัน · เส้นเป้าหมาย " + f1(g.water) + " ลิตร";
+    var maxS = Math.max(10, Math.ceil(Math.max.apply(null, state.rows.map(function (r) { return r.sleep; }).concat([g.sleep])) / 2) * 2);
+    var maxW = Math.max(3, Math.ceil(Math.max.apply(null, state.rows.map(function (r) { return r.water; }).concat([g.water]))));
+    function range(max, step) { var a = []; for (var t = 0; t <= max + 1e-9; t += step) a.push(t); return a; }
+    drawChart($("chart-sleep"), {
+      id: "sleep", name: "ชั่วโมงนอน", unit: "ชม.", values: state.rows.map(function (r) { return r.sleep; }),
+      goal: g.sleep, goalLabel: f1(g.sleep) + " ชม.", max: maxS, ticks: range(maxS, 2), tickFmt: function (t) { return t; },
+      fmt: f1, color: "var(--s-sleep)"
+    });
+    drawChart($("chart-water"), {
+      id: "water", name: "ปริมาณน้ำ", unit: "ลิตร", values: state.rows.map(function (r) { return r.water; }),
+      goal: g.water, goalLabel: f1(g.water) + " ลิตร", max: maxW, ticks: range(maxW, 1), tickFmt: function (t) { return t; },
+      fmt: f1, color: "var(--s-water)"
+    });
+  }
+
+  /* ---------- daily list ---------- */
+  function renderList() {
+    var g = state.goals;
+    var html = '<div class="row head" aria-hidden="true"><span>วัน</span><span>กิจกรรม</span><span>นอน</span><span>น้ำ</span><span></span></div>';
+    state.rows.forEach(function (r, i) {
+      var D = DAYS[i];
+      if (editing === i) {
+        html += '<form class="row editing" data-i="' + i + '">' +
+          '<label class="wide">กิจกรรม (' + D.w + " " + D.d + ')<input id="e-act" type="text" maxlength="40" value="' + esc(r.act) + '"></label>' +
+          '<label>เวลา (นาที)<input id="e-min" type="number" min="0" max="600" step="5" value="' + r.min + '"></label>' +
+          '<label>นอน (ชม.)<input id="e-sleep" type="number" min="0" max="24" step="0.1" value="' + r.sleep + '"></label>' +
+          '<label>น้ำ (ลิตร)<input id="e-water" type="number" min="0" max="10" step="0.1" value="' + r.water + '"></label>' +
+          '<div class="acts"><button class="btn primary" type="submit">บันทึก</button><button class="btn" type="button" data-cancel>ยกเลิก</button></div></form>';
+        return;
+      }
+      var act = r.min > 0 ? esc(r.act) + ' <span class="num-c">' + r.min + " นาที</span>" : '<span class="rest">' + esc(r.act || "พักผ่อน") + "</span>";
+      html += '<div class="row">' +
+        '<div class="c date"><b>' + D.d + '</b><span class="w">' + D.w + "</span>" + (r.ex ? '<span class="badge">ตัวอย่าง</span>' : "") + "</div>" +
+        '<div class="c act"><span class="lbl">กิจกรรม</span><span>' + act + "</span></div>" +
+        '<div class="c"><span class="lbl">นอน</span><span class="num-c">' + f1(r.sleep) + " ชม. " + (r.sleep >= g.sleep ? ICON_GOOD : ICON_LOW) + "</span></div>" +
+        '<div class="c"><span class="lbl">น้ำ</span><span class="num-c">' + f1(r.water) + " ลิตร " + (r.water >= g.water ? ICON_GOOD : ICON_LOW) + "</span></div>" +
+        '<div class="c edit"><button class="btn" type="button" data-edit="' + i + '" aria-label="แก้ไขข้อมูลวันที่ ' + D.d + '">แก้ไข</button></div></div>';
+    });
+    $("list").innerHTML = html;
+    $("legend").innerHTML = '<span class="chip">' + ICON_GOOD + "ถึงหรือเกินเป้าหมาย</span>" +
+      '<span class="chip">' + ICON_LOW + "ต่ำกว่าเป้าหมาย</span>";
+  }
+
+  $("list").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-edit]");
+    if (b) { editing = +b.getAttribute("data-edit"); renderList(); var el = $("e-act"); if (el) el.focus(); return; }
+    if (e.target.closest("[data-cancel]")) { editing = -1; renderList(); }
+  });
+  $("list").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var i = editing, r = state.rows[i];
+    r.act = ($("e-act").value || "").trim() || (num($("e-min").value, 0) > 0 ? "ออกกำลังกาย" : "พักผ่อน");
+    r.min = Math.round(num($("e-min").value, 0));
+    r.sleep = num($("e-sleep").value, 0);
+    r.water = num($("e-water").value, 0);
+    r.ex = false;
+    editing = -1;
+    save(); renderAll();
+  });
+
+  /* ---------- goals ---------- */
+  function fillGoals() {
+    $("in-weight").value = state.weight;
+    $("in-gsleep").value = state.goals.sleep;
+    $("in-gwater").value = state.goals.water;
+    $("in-gdays").value = state.goals.days;
+  }
+  function bindGoal(id, set) {
+    $(id).addEventListener("input", function () {
+      var v = parseFloat(this.value);
+      if (!isFinite(v) || v <= 0) return;
+      set(v); save(); renderTiles(); renderCharts(); if (editing < 0) renderList();
+    });
+  }
+  bindGoal("in-weight", function (v) { state.weight = v; });
+  bindGoal("in-gsleep", function (v) { state.goals.sleep = v; });
+  bindGoal("in-gwater", function (v) { state.goals.water = v; });
+  bindGoal("in-gdays", function (v) { state.goals.days = Math.min(7, Math.round(v)); });
+
+  $("reset").addEventListener("click", function () {
+    var b = this;
+    if (!resetArmed) { resetArmed = true; b.textContent = "กดอีกครั้งเพื่อยืนยันการรีเซ็ต"; return; }
+    resetArmed = false; b.textContent = "รีเซ็ตเป็นข้อมูลตัวอย่าง";
+    state = defaults(); editing = -1; save(); fillGoals(); renderAll();
+  });
+
+  function renderAll() { renderTiles(); renderCharts(); renderList(); }
+  fillGoals();
+  renderAll();
+  var lastW = 0;
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      var w = $("chart-sleep").clientWidth;
+      if (w && Math.abs(w - lastW) > 1) { lastW = w; renderCharts(); }
+    }).observe($("chart-sleep"));
+  }
+})();
+</script>
+</body>
+</html>
